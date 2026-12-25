@@ -10,7 +10,6 @@ on:
         options:
           - developer
           - docker
-          - all
 jobs:
   deploy:
     runs-on:

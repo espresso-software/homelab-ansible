@@ -1,0 +1,19 @@
+---
+# ansible-lint config (homelab-cluster-setup#81). Version pinned in requirements-dev.txt.
+profile: basic  # legacy code; raise to production once clean
+offline: true
+exclude_paths:
+  - .git/
+  - .github/
+  - .ansible/
+  - collections/
+  # Data submodules (separate repos, contain vault ciphertext).
+  - inventory/
+  - group_vars/
+  - host_vars/
+  # Jinja-like template consumed by scripts/netplan.sh, not YAML.
+  - scripts/netplan/
+# Lint-only value so plays using hosts: "{{ target_hosts | mandatory }}" parse.
+# No runtime effect: workflows/CLI must still pass -e target_hosts=<one target>.
+extra_vars:
+  target_hosts: ansible-lint-placeholder

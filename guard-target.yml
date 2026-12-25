@@ -1,0 +1,25 @@
+---
+# Fail-closed target guard. Import first in any playbook whose plays use
+#   hosts: "{{ target_hosts | mandatory }}"
+# Requires -e target_hosts=<one inventory host or group>. The assert is a
+# controller-side action (no connection, no facts) on the hosts that
+# target_hosts selects, so it also runs under --limit; any failure aborts the
+# whole run before later plays.
+- name: Validate target_hosts
+  hosts: "{{ target_hosts | mandatory }}"
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Require exactly one named, non-umbrella host or group
+      ansible.builtin.assert:
+        that:
+          - target_hosts is defined
+          - target_hosts is string
+          - target_hosts is match('^[A-Za-z0-9][A-Za-z0-9_.-]*$')
+          - target_hosts not in ['all', 'ungrouped', 'localhost', 'k3s', 'k3s_managers', 'k3s_workers', 'proxies', 'use-proxy']
+          - (target_hosts in groups and groups[target_hosts] | length > 0) or target_hosts in groups['all']
+        fail_msg: >-
+          Refusing to run: pass -e target_hosts=<one inventory host or group>
+          (no all, umbrella groups, patterns or lists; got
+          {{ target_hosts | default('<undefined>') }}).
+        quiet: true

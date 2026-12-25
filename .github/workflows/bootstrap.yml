@@ -8,10 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       hosts:
-        description: "Hosts to run the playbook on"
+        description: "Exactly one inventory host or group (never all or an umbrella group)"
         required: true
         type: string
-        default: "all"
       bootstrap_playbook:
         description: "Bootstrap playbook to run"
         required: true
@@ -56,4 +55,7 @@ jobs:
           playbook_path: ${{ github.event.inputs.bootstrap_playbook }}
           inventory_path: inventory/${{ github.event.inputs.hosts_file }}
           hosts: ${{ github.event.inputs.hosts }}
+          # Playbooks guard on target_hosts (guard-target.yml); keep it equal to hosts.
+          vars: |
+            target_hosts=${{ github.event.inputs.hosts }}
           tags: ${{ github.event.inputs.tags }}

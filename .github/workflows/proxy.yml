@@ -12,8 +12,6 @@ on:
         required: true
         type: choice
         options:
-          - all
-          - allow-list-proxies
           - deny-list-proxies
       tags:
         description: "Tags to run"

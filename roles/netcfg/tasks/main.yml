@@ -10,14 +10,14 @@
     path: /etc/netplan/50-cloud-init.yaml
     owner: root
     group: root
-    mode: 0600
+    mode: "0600"
 
 - name: Set static ip
   when: ansible_facts.os_family == "Debian"
   ansible.builtin.copy:
     owner: root
     group: root
-    mode: 0600
+    mode: "0600"
     content: |
       network:
         version: 2

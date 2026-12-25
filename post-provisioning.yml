@@ -1,7 +1,10 @@
 ---
+- name: Validate target
+  ansible.builtin.import_playbook: guard-target.yml
+
 - name: Restrict SSH
   hosts:
-    - all
+    - "{{ target_hosts | mandatory }}"
   become: true
   gather_facts: true
   tags:
@@ -21,7 +24,7 @@
 
 - name: Crontab for clearing RAM cache
   hosts:
-    - all
+    - "{{ target_hosts | mandatory }}"
   become: true
   gather_facts: true
   tags:

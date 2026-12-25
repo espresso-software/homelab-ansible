@@ -24,7 +24,7 @@ while getopts ":a:e:i:f:g:s:" opt; do
       ;;
     f )
       HOST=$OPTARG
-      ;; 
+      ;;
     \? )
       echo "Invalid option: $OPTARG" 1>&2
       ;;

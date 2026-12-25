@@ -2,8 +2,8 @@
 - name: Setup proxy
   hosts:
     - deny-list-proxies
-  become: yes
-  gather_facts: yes
+  become: true
+  gather_facts: true
   serial:
     - 2
   tags:

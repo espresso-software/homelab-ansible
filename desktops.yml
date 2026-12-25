@@ -73,6 +73,129 @@
   roles:
     - ssh
 
+- name: Block outbound SSH for restricted users
+  hosts:
+    - desktops
+  become: true
+  gather_facts: true
+  tags:
+    - ssh
+    - ansible-egress
+  vars:
+    outbound_ssh_denied_users:
+      - ansible
+  tasks:
+    - name: Install nftables
+      ansible.builtin.dnf:
+        name: nftables
+        state: present
+
+    - name: Disable client-side ssh for restricted users
+      ansible.builtin.copy:
+        dest: /etc/ssh/ssh_config.d/90-deny-outbound-ssh.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          # Managed by Ansible (desktops.yml). Layer 1; nftables below is the enforcing layer.
+          Match localuser {{ outbound_ssh_denied_users | join(',') }}
+            ProxyCommand /bin/false
+
+    - name: Create nftables ruleset rejecting outbound TCP/22 by uid
+      ansible.builtin.copy:
+        dest: /etc/nftables/deny-outbound-ssh.nft
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          # Managed by Ansible (desktops.yml). Separate table, so firewalld reloads do not touch it.
+          add table inet deny_outbound_ssh
+          flush table inet deny_outbound_ssh
+          table inet deny_outbound_ssh {
+            chain output {
+              type filter hook output priority filter; policy accept;
+          {% for user in outbound_ssh_denied_users %}
+              meta skuid {{ user }} tcp dport 22 reject with tcp reset
+          {% endfor %}
+            }
+          }
+      notify: Reload deny-outbound-ssh
+
+    - name: Install systemd unit loading the ruleset at boot
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/deny-outbound-ssh.service
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Reject outbound SSH for restricted users
+          After=network-pre.target
+          Wants=network-pre.target
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=yes
+          ExecStart=/usr/sbin/nft -f /etc/nftables/deny-outbound-ssh.nft
+          ExecStop=/usr/sbin/nft delete table inet deny_outbound_ssh
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Reload deny-outbound-ssh
+
+    - name: Enable and start deny-outbound-ssh
+      ansible.builtin.systemd:
+        name: deny-outbound-ssh
+        daemon_reload: true
+        enabled: true
+        state: started
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    - name: Find private keys in restricted users' home directories
+      ansible.builtin.find:
+        paths: "/home/{{ item }}/.ssh"
+        patterns: "id_*"
+        excludes: "*.pub"
+      loop: "{{ outbound_ssh_denied_users }}"
+      register: denied_user_keys
+
+    - name: Assert restricted users have no private key
+      ansible.builtin.assert:
+        that: item.matched == 0
+        fail_msg: "{{ item.item }} has a private key in ~/.ssh"
+        quiet: true
+      loop: "{{ denied_user_keys.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    # Manual test on the host: `sudo -u ansible ssh -o BatchMode=yes localhost true` must fail,
+    # while an inbound `ssh ansible@<host>` still works. The tasks below check both layers.
+    - name: Verify client-side block (system ssh_config)
+      become_user: "{{ item }}"
+      ansible.builtin.command: ssh -o BatchMode=yes -o ConnectTimeout=5 127.0.0.1 true
+      register: ssh_client_block
+      failed_when: ssh_client_block.rc == 0 or 'Permission denied' in ssh_client_block.stderr
+      changed_when: false
+      when: not ansible_check_mode
+      loop: "{{ outbound_ssh_denied_users }}"
+
+    - name: Verify nftables block (system ssh_config bypassed with -F)
+      become_user: "{{ item }}"
+      ansible.builtin.command: ssh -F /dev/null -o BatchMode=yes -o ConnectTimeout=5 127.0.0.1 true
+      register: ssh_nft_block
+      failed_when: ssh_nft_block.rc == 0 or 'Permission denied' in ssh_nft_block.stderr
+      changed_when: false
+      when: not ansible_check_mode
+      loop: "{{ outbound_ssh_denied_users }}"
+
+  handlers:
+    - name: Reload deny-outbound-ssh
+      ansible.builtin.systemd:
+        name: deny-outbound-ssh
+        daemon_reload: true
+        enabled: true
+        state: restarted
+
 - name: Setup Bash Aliases
   hosts:
     - desktops

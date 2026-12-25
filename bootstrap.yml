@@ -1,7 +1,10 @@
 ---
+- name: Validate target
+  ansible.builtin.import_playbook: guard-target.yml
+
 - name: Use proxy
   hosts:
-    - all:!proxies
+    - "{{ target_hosts | mandatory }}:!proxies"
   become: true
   gather_facts: true
   tags:
@@ -11,7 +14,7 @@
 
 - name: Install Common Dependencies
   hosts:
-    - all
+    - "{{ target_hosts | mandatory }}"
   become: true
   gather_facts: true
   tags:
@@ -35,7 +38,7 @@
 
 - name: Configure SSH keys for Bootstrap user
   hosts:
-    - all:!ansible-k3s:!pis
+    - "{{ target_hosts | mandatory }}:!ansible-k3s:!pis"
   become: true
   gather_facts: true
   tags:
@@ -54,7 +57,7 @@
 
 - name: Create Ansible user
   hosts:
-    - all:!ansible-k3s
+    - "{{ target_hosts | mandatory }}:!ansible-k3s"
   become: true
   gather_facts: true
   tags:
@@ -70,7 +73,7 @@
 
 - name: Create Devops user
   hosts:
-    - all:!ansible-k3s:!desktops
+    - "{{ target_hosts | mandatory }}:!ansible-k3s:!desktops"
   become: true
   gather_facts: true
   tags:
@@ -126,7 +129,7 @@
 
 - name: Configure SSH settings
   hosts:
-    - all:!ansible-k3s
+    - "{{ target_hosts | mandatory }}:!ansible-k3s"
   become: true
   gather_facts: true
   tags:
@@ -137,7 +140,7 @@
 
 - name: Networking configuration
   hosts:
-    - all:!ansible-k3s
+    - "{{ target_hosts | mandatory }}:!ansible-k3s"
   become: true
   gather_facts: true
   tags:

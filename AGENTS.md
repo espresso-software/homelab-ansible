@@ -9,7 +9,7 @@ Host-level Ansible: root playbooks `bootstrap.yml`, `desktops.yml`, `docker.yml`
 Ask before pushing changes under those paths.
 
 ## Validate
-`ansible` not installed locally; syntax-check/`--check` cannot run. Use the skill's ladder where available, always with `--limit`.
+`ansible` is installed locally (core 2.22.x). Use the skill's ladder, always with `--limit`; pass the vault via `--vault-password-file ~/vault` (never read it). Read-only runs are pre-approved; real applies need an explicit ask.
 
 ## Traps
 - `remove-agent.yml` uses a registration token for `config.sh remove` (FINDINGS #9, not re-verified).

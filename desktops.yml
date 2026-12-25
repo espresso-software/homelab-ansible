@@ -17,6 +17,14 @@
   tags:
     - dependencies
   tasks:
+    # ansible.builtin.dnf/dnf5 need the libdnf5 Python bindings, which a fresh
+    # Fedora 45 (python 3.15) host may lack. Install them with the dnf5 CLI.
+    - name: Install python3-libdnf5 with the dnf5 CLI
+      ansible.builtin.command: dnf5 install -y python3-libdnf5
+      register: desktops_libdnf5
+      changed_when: "'Nothing to do' not in desktops_libdnf5.stdout"
+      when: not ansible_check_mode
+
     - name: Install dependencies
       ansible.builtin.dnf:
         name:

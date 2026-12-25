@@ -8,16 +8,13 @@
 # umbrella or unknown/empty target therefore aborts the whole run with an
 # error; --limit, --tags and --start-at-task cannot skip it. The assert below
 # (tagged always) repeats the checks per selected host for a readable message.
-# `ansible-lint-placeholder` (set in .ansible-lint extra_vars) is accepted only
-# so syntax-check can parse; it matches no inventory host, so nothing runs.
 - name: Validate target_hosts
   hosts: >-
     {{ target_hosts
-       if (target_hosts | mandatory == 'ansible-lint-placeholder'
-           or (target_hosts is string
+       if (target_hosts | mandatory is string
            and target_hosts is match('^[A-Za-z0-9][A-Za-z0-9_.-]*$')
            and target_hosts not in ['all', 'ungrouped', 'localhost', '127.0.0.1', 'k3s', 'k3s_managers', 'k3s_workers', 'proxies', 'use-proxy']
-           and ((target_hosts in groups and groups[target_hosts] | length > 0) or target_hosts in groups['all'])))
+           and ((target_hosts in groups and groups[target_hosts] | length > 0) or target_hosts in groups['all']))
        else undef(hint='Refusing to run: target_hosts must be one named, non-umbrella inventory host or group that matches at least one host') }}
   gather_facts: false
   any_errors_fatal: true

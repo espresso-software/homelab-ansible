@@ -1,0 +1,6 @@
+---
+# Lint-only inventory (ansible-lint syntax-check). Never used to run playbooks.
+ansible_lint:
+  hosts:
+    ansible-lint-placeholder:
+      ansible_host: 192.0.2.1

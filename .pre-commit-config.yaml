@@ -31,5 +31,8 @@ repos:
     rev: v26.11.1
     hooks:
       - id: ansible-lint
+        # Lint-only inventory so guarded `hosts:` expressions resolve during
+        # syntax-check; runtime inventories are unaffected.
+        entry: env ANSIBLE_INVENTORY=.ansible-lint-inventory.yml ansible-lint
         additional_dependencies:
           - ansible-core==2.22.1

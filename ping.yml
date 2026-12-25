@@ -1,10 +1,13 @@
 ---
-- name: Ping all hosts
+- name: Validate target
+  ansible.builtin.import_playbook: guard-target.yml
+
+- name: Ping target hosts
   hosts:
-    - all
-  gather_facts: no
+    - "{{ target_hosts | mandatory }}"
+  gather_facts: false
   tasks:
-    - name: Ping all hosts
+    - name: Ping target hosts
       ansible.builtin.ping:
       register: result
     - name: Print result

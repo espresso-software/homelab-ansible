@@ -1,7 +1,10 @@
 ---
+- name: Validate target
+  ansible.builtin.import_playbook: guard-target.yml
+
 - name: Update proxy settings
   hosts:
-    - all:!proxies
+    - "{{ target_hosts | mandatory }}:!proxies"
   become: true
   gather_facts: true
   serial:

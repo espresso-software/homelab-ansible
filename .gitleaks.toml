@@ -1,0 +1,15 @@
+# Gitleaks config (homelab-cluster-setup#81). Extends the built-in rules.
+title = "espresso-software ansible baseline"
+
+[extend]
+useDefault = true
+
+# Ansible Vault ciphertext body lines (pure hex, whole line) are encrypted,
+# so they are allowed. The `$ANSIBLE_VAULT;...` header is not exempted, so
+# anything appended to it is still scanned.
+[[allowlists]]
+description = "Ansible Vault ciphertext body"
+regexTarget = "line"
+regexes = [
+  '''^\s*[0-9a-f]{80}\s*$''',
+]

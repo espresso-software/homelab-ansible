@@ -1,0 +1,38 @@
+---
+# Fail-closed target guard. Import first in any playbook whose plays use
+#   hosts: "{{ target_hosts | mandatory }}"
+# Requires -e target_hosts=<one inventory host or group>.
+#
+# Validation happens in this play's `hosts:` expression, which Ansible
+# evaluates on the controller before selecting hosts. A missing, malformed,
+# umbrella or unknown/empty target therefore aborts the whole run with an
+# error; --limit, --tags and --start-at-task cannot skip it. The assert below
+# (tagged always) repeats the checks per selected host for a readable message.
+- name: Validate target_hosts
+  hosts: >-
+    {{ target_hosts
+       if (target_hosts | mandatory is string
+           and target_hosts is match('^[A-Za-z0-9][A-Za-z0-9_.-]*$')
+           and target_hosts not in ['all', 'ungrouped', 'localhost', '127.0.0.1', 'k3s', 'k3s_managers', 'k3s_workers', 'proxies', 'use-proxy']
+           and ((target_hosts in groups and groups[target_hosts] | length > 0) or target_hosts in groups['all']))
+       else undef(hint='Refusing to run: target_hosts must be one named, non-umbrella inventory host or group that matches at least one host') }}
+  gather_facts: false
+  any_errors_fatal: true
+  tags:
+    - always
+  tasks:
+    - name: Require exactly one named, non-umbrella host or group
+      ansible.builtin.assert:
+        that:
+          - target_hosts is defined
+          - target_hosts is string
+          - target_hosts is match('^[A-Za-z0-9][A-Za-z0-9_.-]*$')
+          - target_hosts not in ['all', 'ungrouped', 'localhost', '127.0.0.1', 'k3s', 'k3s_managers', 'k3s_workers', 'proxies', 'use-proxy']
+          - (target_hosts in groups and groups[target_hosts] | length > 0) or target_hosts in groups['all']
+        fail_msg: >-
+          Refusing to run: pass -e target_hosts=<one inventory host or group>
+          (no all, umbrella groups, patterns or lists; got
+          {{ target_hosts | default('<undefined>') }}).
+        quiet: true
+      tags:
+        - always

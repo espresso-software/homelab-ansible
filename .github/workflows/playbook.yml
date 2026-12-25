@@ -12,13 +12,8 @@ on:
         required: true
         type: choice
         options:
-          - all
-          - game-k3s
-          - tools-k3s
-          - build-k3s
           - test-k3s
-          - bastions
-          - proxies
+          - game-k3s
       hosts_file:
         description: "Hosts file to use"
         required: true
@@ -56,6 +51,23 @@ jobs:
           submodules: "true"
           token: ${{ secrets.READ_ACCESS_TOKEN }}
 
+      # Validate the target before the shared action sees it (defence in
+      # depth while consumers pin @main): value only via env, one plain
+      # name, never all/umbrella groups.
+      - name: Validate target input
+        shell: bash
+        env:
+          TARGET: ${{ github.event.inputs.hosts }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TARGET" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+            echo "::error::hosts must be one inventory host or group name"; exit 1
+          fi
+          case "$TARGET" in
+            all|ungrouped|localhost|127.0.0.1|k3s|k3s_managers|k3s_workers|proxies|use-proxy)
+              echo "::error::hosts must not be an umbrella target"; exit 1 ;;
+          esac
+
       - name: Run post provisioning playbook
         uses: espresso-software/actions/ansible/run-playbook@main
         env:
@@ -64,4 +76,14 @@ jobs:
           playbook_path: ${{ github.event.inputs.playbook }}
           inventory_path: inventory/${{ github.event.inputs.hosts_file }}
           hosts: ${{ github.event.inputs.hosts }}
+          # Playbooks guard on target_hosts (guard-target.yml); keep it equal to hosts.
+          vars: |
+            target_hosts=${{ github.event.inputs.hosts }}
           tags: ${{ github.event.inputs.tags }}
+
+      # Remove any vault password file an older action revision left behind,
+      # even when the playbook step failed.
+      - name: Remove vault password file
+        if: ${{ always() }}
+        shell: bash
+        run: rm -f -- .vault_password
